@@ -1,0 +1,85 @@
+/* 页面整体容器 */
+.container {
+  padding: 20px;
+  font-size: 16px;
+}
+
+.info-block {
+  margin-bottom: 20px;
+}
+
+.info-block view {
+  margin-bottom: 10px;
+}
+
+button {
+  margin-left: 10px;
+}
+
+/* 弹窗遮罩 */
+.popup {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0,0,0,0.5); /* 半透明背景 */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+/* 弹窗内容 */
+.popup-content {
+  width: 80%;
+  max-width: 400px;
+  background-color: #fff;
+  padding: 20px;
+  border-radius: 12px;
+  box-shadow: 0 6px 15px rgba(0,0,0,0.3);
+  animation: popupFade 0.25s ease-in-out;
+}
+
+/* 弹窗按钮 */
+.popup-content button {
+  margin-top: 15px;
+  width: 100%;
+  padding: 8px 0;
+  border-radius: 6px;
+  border: none;
+  background-color: #1aad19;
+  color: white;
+  font-size: 16px;
+}
+
+/* 弹窗输入框 */
+.popup-content input {
+  width: 100%;
+  padding: 8px;
+  font-size: 16px;
+  margin-top: 10px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+}
+
+/* 弹窗picker显示 */
+.popup-content picker {
+  width: 100%;
+  padding: 10px;
+  margin-top: 10px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+}
+
+/* 弹窗动画 */
+@keyframes popupFade {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}

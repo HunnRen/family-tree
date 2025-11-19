@@ -1,0 +1,39 @@
+<view class="container">
+
+<!-- 姓名输入 -->
+<input placeholder="姓名" value="{{member.name}}" bindinput="onName" />
+
+<!-- 性别选择 -->
+<picker mode="selector" range="{{genders}}" value="{{genderIndex}}" bindchange="onGender">
+  <view class="picker">性别：{{member.gender || '未选择'}}</view>
+</picker>
+
+<!-- 父亲选择 -->
+<picker mode="selector" range="{{fathersNames}}" value="{{fatherIndex}}" bindchange="selectFather">
+  <view class="picker">父亲：{{fatherName}}</view>
+</picker>
+
+<!-- 母亲选择 -->
+<picker mode="selector" range="{{mothersNames}}" value="{{motherIndex}}" bindchange="selectMother">
+  <view class="picker">母亲：{{motherName}}</view>
+</picker>
+
+<!-- 儿子选择 -->
+<picker mode="selector" range="{{sonsNames}}" value="{{sonIndex}}" bindchange="selectSon">
+  <view class="picker">儿子：{{sonName}}</view>
+</picker>
+
+<!-- 女儿选择 -->
+<picker mode="selector" range="{{daughtersNames}}" value="{{daughterIndex}}" bindchange="selectDaughter">
+  <view class="picker">女儿：{{daughterName}}</view>
+</picker>
+
+<!-- 配偶选择 -->
+<picker mode="selector" range="{{possibleSpousesNames}}" value="{{spouseIndex}}" bindchange="selectSpouse">
+  <view class="picker">配偶：{{spouseName}}</view>
+</picker>
+
+<button bindtap="save">保存</button>
+<button bindtap="goBack">返回</button>
+
+</view>

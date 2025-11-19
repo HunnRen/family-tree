@@ -1,0 +1,14 @@
+<view class="container">
+
+<!-- 添加成员按钮 -->
+<button bindtap="goAddMember">添加成员</button>
+
+<view class="member-list">
+  <block wx:for="{{members}}" wx:key="id">
+    <view class="member-item" bindtap="goDetail" data-id="{{item.id}}">
+      {{item.name}}
+    </view>
+  </block>
+</view>
+
+</view>
