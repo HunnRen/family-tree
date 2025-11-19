@@ -1,156 +1,189 @@
 Page({
   data: {
     member: {
-      id: Date.now(), // 新增成员时默认用时间戳作为ID
+      id: null,
       name: '',
       gender: '',
       fatherId: null,
       motherId: null,
       spouseId: null
     },
-    genders: ['男','女'],
-
-    fathers: [], fathersNames: [],
-    mothers: [], mothersNames: [],
-    sons: [], sonsNames: [],
-    daughters: [], daughtersNames: [],
-    possibleSpouses: [], possibleSpousesNames: [],
-
-    displayFatherName: '',
-    displayMotherName: '',
-    displaySonsNames: [],
-    displayDaughtersNames: [],
-    displaySpouseName: '',
-
-    editField: '' // 当前正在修改的字段
+    members: [],
+    fathers: [],
+    mothers: [],
+    possibleSpouses: [],
+    fatherName: '',
+    motherName: '',
+    spouseName: '',
+    sons: [],
+    daughters: []
   },
 
   onLoad() {
-    this.refreshLists();
-  },
-
-  // 刷新显示字段和选择器列表
-  refreshLists() {
     const members = wx.getStorageSync('members') || [];
-    const member = this.data.member;
-
-    const fathers = members.filter(m => m.gender=='男' && m.id!=member.id);
-    const mothers = members.filter(m => m.gender=='女' && m.id!=member.id);
-    const sons = members.filter(m => m.gender=='男' && m.id!=member.id);
-    const daughters = members.filter(m => m.gender=='女' && m.id!=member.id);
-    const possibleSpouses = members.filter(m => m.gender!=member.gender && m.id!=member.id);
-
-    this.setData({
-      fathers, fathersNames: fathers.map(m=>m.name),
-      mothers, mothersNames: mothers.map(m=>m.name),
-      sons, sonsNames: sons.map(m=>m.name),
-      daughters, daughtersNames: daughters.map(m=>m.name),
-      possibleSpouses, possibleSpousesNames: possibleSpouses.map(m=>m.name),
-
-      displayFatherName: fathers.find(f=>f.id==member.fatherId)?.name || '',
-      displayMotherName: mothers.find(f=>f.id==member.motherId)?.name || '',
-      displaySonsNames: sons.filter(s=>s.fatherId==member.id).map(s=>s.name),
-      displayDaughtersNames: daughters.filter(d=>d.motherId==member.id).map(d=>d.name),
-      displaySpouseName: possibleSpouses.find(s=>s.id==member.spouseId)?.name || ''
-    });
-  },
-
-  editField(e) {
-    const field = e.currentTarget.dataset.field;
-    this.setData({ editField: field });
-  },
-
-  closePopup() {
-    this.setData({ editField: '' });
-  },
-
-  updateName(e) {
-    const member = this.data.member;
-    member.name = e.detail.value.trim();
-    this.setData({ member, editField: '' });
+    this.setData({ members });
     this.refreshLists();
   },
 
-  updateGender(e) {
-    const member = this.data.member;
-    member.gender = this.data.genders[e.detail.value];
-    this.setData({ member, editField: '' });
-    this.refreshLists();
+  refreshLists() {
+    const { members, member } = this.data;
+
+    const fathers = members.filter(m => m.id && m.name && m.gender === '男');
+    const mothers = members.filter(m => m.id && m.name && m.gender === '女');
+    const possibleSpouses = members.filter(m => m.id && m.name);
+
+    const fatherName = fathers.find(f => f.id === member.fatherId)?.name || '';
+    const motherName = mothers.find(m => m.id === member.motherId)?.name || '';
+    const spouseName = possibleSpouses.find(s => s.id === member.spouseId)?.name || '';
+
+    const sons = members.filter(m => m.fatherId === member.id && m.gender === '男');
+    const daughters = members.filter(m => m.motherId === member.id && m.gender === '女');
+
+    this.setData({ fathers, mothers, possibleSpouses, fatherName, motherName, spouseName, sons, daughters });
   },
 
-  updateFather(e) {
-    const father = this.data.fathers[e.detail.value];
-    const member = this.data.member;
-    member.fatherId = father.id;
-
-    const sons = this.data.sons || [];
-    sons.forEach(child => {
-      if(child.fatherId !== father.id) child.fatherId = father.id;
+  editName() {
+    const self = this;
+    wx.showModal({
+      title: '修改姓名',
+      editable: true,
+      placeholderText: '请输入姓名',
+      success(res) {
+        if (res.confirm && res.content.trim()) {
+          const member = self.data.member;
+          member.name = res.content.trim();
+          self.setData({ member });
+          self.refreshLists();
+        }
+      }
     });
-
-    this.setData({ member, editField: '' });
-    this.saveMember();
   },
 
-  updateMother(e) {
-    const mother = this.data.mothers[e.detail.value];
-    const member = this.data.member;
-    member.motherId = mother.id;
-
-    const daughters = this.data.daughters || [];
-    daughters.forEach(child => {
-      if(child.motherId !== mother.id) child.motherId = mother.id;
+  editGender() {
+    const self = this;
+    wx.showActionSheet({
+      itemList: ['男', '女'],
+      success(res) {
+        const member = self.data.member;
+        member.gender = res.tapIndex === 0 ? '男' : '女';
+        self.setData({ member });
+        self.refreshLists();
+      },
+      fail(err) {
+        console.error('选择性别失败', err);
+      }
     });
-
-    this.setData({ member, editField: '' });
-    this.saveMember();
   },
 
-  updateSpouse(e) {
-    const spouse = this.data.possibleSpouses[e.detail.value];
-    const member = this.data.member;
-    member.spouseId = spouse.id;
-    this.setData({ member, editField: '' });
-    this.saveMember();
+  editFather() {
+    const self = this;
+    const fathers = self.data.fathers;
+    if (!fathers.length) {
+      wx.showToast({ title: '没有可选父亲', icon: 'none', duration: 1200 });
+      return;
+    }
+    wx.showActionSheet({
+      itemList: fathers.map(f => f.name),
+      success(res) {
+        const selected = fathers[res.tapIndex];
+        const member = self.data.member;
+        member.fatherId = selected.id;
+        self.setData({ member });
+        self.refreshLists();
+      }
+    });
   },
 
-  updateSon(e) {
-    const son = this.data.sons[e.detail.value];
-    son.fatherId = this.data.member.id;
-    this.setData({ editField: '' });
-    this.saveMember();
+  editMother() {
+    const self = this;
+    const mothers = self.data.mothers;
+    if (!mothers.length) {
+      wx.showToast({ title: '没有可选母亲', icon: 'none', duration: 1200 });
+      return;
+    }
+    wx.showActionSheet({
+      itemList: mothers.map(m => m.name),
+      success(res) {
+        const selected = mothers[res.tapIndex];
+        const member = self.data.member;
+        member.motherId = selected.id;
+        self.setData({ member });
+        self.refreshLists();
+      }
+    });
   },
 
-  updateDaughter(e) {
-    const daughter = this.data.daughters[e.detail.value];
-    daughter.motherId = this.data.member.id;
-    this.setData({ editField: '' });
-    this.saveMember();
+  editSpouse() {
+    const self = this;
+    const spouses = self.data.members.filter(m => m.id && m.name && m.id !== self.data.member.id && m.gender !== self.data.member.gender);
+    if (!spouses.length) {
+      wx.showToast({ title: '没有可选配偶', icon: 'none', duration: 1200 });
+      return;
+    }
+    wx.showActionSheet({
+      itemList: spouses.map(s => s.name),
+      success(res) {
+        const selected = spouses[res.tapIndex];
+        const member = self.data.member;
+        member.spouseId = selected.id;
+        self.setData({ member });
+        self.refreshLists();
+      }
+    });
+  },
+
+  editSon() {
+    const self = this;
+    const sons = self.data.members.filter(m => m.id && m.name && m.gender === '男' && m.id !== self.data.member.id);
+    if (!sons.length) {
+      wx.showToast({ title: '没有可选儿子', icon: 'none', duration: 1200 });
+      return;
+    }
+    wx.showActionSheet({
+      itemList: sons.map(s => s.name),
+      success(res) {
+        const selected = sons[res.tapIndex];
+        selected.fatherId = self.data.member.id;
+        self.refreshLists();
+      }
+    });
+  },
+
+  editDaughter() {
+    const self = this;
+    const daughters = self.data.members.filter(m => m.id && m.name && m.gender === '女' && m.id !== self.data.member.id);
+    if (!daughters.length) {
+      wx.showToast({ title: '没有可选女儿', icon: 'none', duration: 1200 });
+      return;
+    }
+    wx.showActionSheet({
+      itemList: daughters.map(d => d.name),
+      success(res) {
+        const selected = daughters[res.tapIndex];
+        selected.motherId = self.data.member.id;
+        self.refreshLists();
+      }
+    });
   },
 
   saveMember() {
-    const members = wx.getStorageSync('members') || [];
     const member = this.data.member;
+    if (!member.name) {
+      wx.showToast({ title: '请输入姓名', icon: 'none', duration: 1200 });
+      return;
+    }
 
-    const idx = members.findIndex(m => m.id === member.id);
-    if(idx >= 0) members[idx] = member;
-    else members.push(member);
-
-    // 保存子女关联
-    this.data.sons.forEach(s => {
-      const si = members.findIndex(m => m.id === s.id);
-      if(si>=0) members[si] = s;
-    });
-    this.data.daughters.forEach(d => {
-      const di = members.findIndex(m => m.id === d.id);
-      if(di>=0) members[di] = d;
-    });
-
+    let members = wx.getStorageSync('members') || [];
+    if (!member.id) {
+      member.id = Date.now();
+      members.push(member);
+    } else {
+      const idx = members.findIndex(m => m.id === member.id);
+      members[idx] = member;
+    }
     wx.setStorageSync('members', members);
-    this.refreshLists();
-  },
 
-  goBack() {
+    wx.showToast({ title: '保存成功', icon: 'success', duration: 1200 });
     wx.navigateBack();
   }
-})
+});
